@@ -5,7 +5,7 @@
  * activation snapshot under ~/.dsh/zotero-workspace/status.json so a loaded
  * plugin can be diagnosed without browser access.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,6 +13,10 @@ import { resolveSettings } from './lib/core.js'
 import { createHandler } from './lib/handler.js'
 
 export const name = 'dsh-zotero-workspace'
+
+// Read the shipped manifest instead of hardcoding the version: the activation
+// snapshot then always names the build that actually ran.
+const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 
 const ROUTE_MATCH = '/dsh-zotero-workspace/api'
 
@@ -25,7 +29,7 @@ function writeActivationSnapshot(settings) {
       JSON.stringify(
         {
           plugin: 'dsh-zotero-workspace',
-          version: '0.1.0',
+          version: VERSION,
           activatedAt: new Date().toISOString(),
           route: ROUTE_MATCH,
           settings: { zoteroBaseUrl: settings.zoteroBaseUrl, storageRoot: settings.storageRoot, pageSize: settings.pageSize },
@@ -48,7 +52,9 @@ export function apply(ctx, config = {}) {
     const webServer = hostCtx.webServer
     const handler = createHandler(() => settings)
     hostCtx.effect(
-      () => webServer.register({ kind: 'prefix', path: ROUTE_MATCH, handler }),
+      // 0.3 defaults an omitted `auth` to 'required'; name it so the admission
+      // policy is visible where the route is declared.
+      () => webServer.register({ kind: 'prefix', path: ROUTE_MATCH, auth: 'required', handler }),
       'dsh-zotero-workspace: http routes',
     )
   })

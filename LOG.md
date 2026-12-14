@@ -2,6 +2,28 @@
 
 > 按日期倒序。工程不含依赖与构建产物；只读插件，Host 半 + Client 半。
 
+## 2026-12-14 — v0.1.1：对 0.3.0-rc.1 复核 + 清单加固
+
+### 背景
+内核升到 0.3.0-rc.1（React 19；ui-slots / ui-primitives / ui-dockkit / ui-react 改为可替换插件包；Web 插件按包可启用 JS/样式隔离；读会话状态的插件须在 inject 声明）。逐条复核插件对内核的接口面。
+
+### 实测结论（0.3.0-rc.1）
+- Host 半在 0.3.0-rc.1 下正常激活：`~/.dsh/zotero-workspace/status.json` 记录 `activatedAt 2026-12-13T17:51:42Z`；
+- `window.__ModuleLoader__.load({id, factory(require)})` 与 `require('react')` 仍是 0.3 支持的懒加载 CJS 形态（内核自带文档示例同形），React 19 下 `createElement`/hooks 无变化；
+- `ctx.sidebarRightTabs.register({id,kind,title,guide:[{id,title,description,order}]})` 与内置 browser 定义同形；`sidebar.right.pane.tab` keyed 注册同官方包；
+- `props.inputActions` 仍是标准 prop，`captureInsertion()` + `insertText(text,span)` 仍在 `SessionInputShell.actions` 上；`insertQuote` 是新增能力而非替代；
+- Host `webServer.register({kind:'prefix',path,handler})` 有效，`auth` 省略时内核按 `'required'` 兜底（0.3 `authPolicy()`）。
+
+### 本版改动
+1. **修 `dsh.client.inject` 漏声明 `@deepseek-ai/dsh-client-ui-slots`**：0.3 里 ui-slots 是可替换插件包，inject 边决定启动图是否加载它。此前能出正文，是靠 better-sidebar 顺手把 `slots` 服务拉起来；禁用/卸载 better-sidebar 就会「tab 在、正文空」。
+2. `engines.dsh` 由 `>=0.2.2-rc.1 <0.4.0-0` 收到 `>=0.3.0-rc.1 <0.4.0`：只在 0.3 上验过，且依赖 0.3 的 ui-slots 打包方式。
+3. `index.js` 版本号改为读自身 `package.json`（原先硬编码 `version: '0.1.0'`，会和清单漂移）；路由显式写 `auth: 'required'`，把准入策略写声明处。
+4. `test/client-wiring.mjs` 增加清单回归断言（semver、engines 基线、inject 五个包、`exports['./client']`），把本版修的坑钉住。
+5. 文档：README 补兼容性说明、安装 tag 升到 `v0.1.1`、上游目录条目改为「已合并」（PR #1140，2026-11-18）并记下随 0.35 迁到 `src/client/shell/plugins-tabs.ts`。
+
+### 验证
+`node --check` × 4、`node test/client-wiring.mjs`、`node test/client-render.mjs`、`npm pack --dry-run` 全过；`sync-publish` 15 文件哈希一致。
+
 ## 2026-11-06 — v0.1.0 发布准备
 
 ### 目标

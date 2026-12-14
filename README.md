@@ -13,17 +13,23 @@ DSH（DeepSeek Harness）右侧栏的 **Zotero 文献工作台**：不离开对�
 
 只读：仅调用 Zotero 本地 API（`127.0.0.1:23119`），不写文库、不碰 SQLite、不依赖任何 MCP，不会与现有 zotero MCP 冲突。
 
+**兼容性**：需要 DSH `>=0.3.0-rc.1 <0.4.0`（`engines.dsh`，不满足会被内核拒绝加载）。0.3 起 `ui-slots` 等前端底座是可替换插件包，所以浏览器半在 `dsh.client.inject` 里显式声明了它依赖的五个包 —— 不依赖别的插件替它把 `slots` 服务拉起来。
+
 ## 安装
 
-从 GitHub Release 安装（推荐）：
+从 GitHub Release 安装（推荐；本机无 git 时用 codeload tarball）：
 
 ```sh
-cd ~/.dsh && dsh plugin --profile desktop add "github:hudsonhou/dsh-zotero-workspace#v0.1.0"
+# 有 git 的机器
+cd ~/.dsh && dsh plugin --profile desktop add "github:hudsonhou/dsh-zotero-workspace#v0.1.1"
+
+# 无 git 的机器（本库采用这条；github: 简写会先跑 git ls-remote 而失败）
+cd ~/.dsh && dsh plugin --profile desktop add "https://codeload.github.com/hudsonhou/dsh-zotero-workspace/tar.gz/refs/tags/v0.1.1"
 ```
 
 Web profile 把 `--profile desktop` 换成 `--profile web`。安装后重启 DSH（客户端 bundle 在启动时装配），右侧栏出现「Zotero 文献工作台」。
 
-也可以让插件管理器直接以本地目录安装（开发模式，依赖以 junction/链接指向源码）。
+也可以让插件管理器直接以本地目录安装（开发模式，依赖以 junction/链接指向源码；日常安装不要用这条）。
 
 卸载：`cd ~/.dsh && dsh plugin --profile desktop remove dsh-zotero-workspace`（或在插件页停用）。
 
@@ -78,7 +84,7 @@ node test/client-render.mjs   # 首屏渲染冒烟（假 React hooks）
 
 `selftest.mjs` 需要 Zotero 正在运行；其余两个测试不需要浏览器。
 
-## 已知限制（v0.1）
+## 已知限制（v0.1.x）
 
 - 无标签面板 / 标注浏览 / 整分类引用 / 摘录（`/tags` 接口已就绪，留给 v0.2）；
 - 一个条目默认打开第一个 PDF 与第一个 Markdown 附件；
@@ -95,9 +101,9 @@ node test/client-render.mjs   # 首屏渲染冒烟（假 React hooks）
 
 ## 在 dsh-better-sidebar 的插件列表里找到它
 
-`dsh-better-sidebar` 设置页的「添加 Tab 插件」列表由上游仓库的 `src/client/plugins-tabs.ts` 维护。本插件已向上游提交目录条目 PR：
+`dsh-better-sidebar` 设置页的「添加 Tab 插件」列表由上游仓库的 `src/client/shell/plugins-tabs.ts` 维护（v0.35 起路径由 `src/client/plugins-tabs.ts` 迁来）。本插件的目录条目已随 PR 合并进上游 `dev`：
 
-- Upstream PR: <https://github.com/omdsh-dev/DSH-better-sidebar/pull/1140>
+- Upstream PR: <https://github.com/omdsh-dev/DSH-better-sidebar/pull/1140>（2026-11-18 合并）
 - Upstream repo: <https://github.com/omdsh-dev/DSH-better-sidebar>
 
-PR 合并并随 better-sidebar 发版后，在目录搜索框里搜 **Zotero** 或 **dsh-zotero-workspace** 即可定位；在此之前可直接用上方 GitHub Release 命令安装，或通过 [GitHub topic](https://github.com/topics/dsh-better-sidebar) 浏览。
+在目录搜索框里搜 **Zotero** 或 **dsh-zotero-workspace** 即可定位。该 PR 的 CI 运行没有产生 job（fork 提交的运行需维护者批准，批准前过期即记为失败），与插件代码无关。

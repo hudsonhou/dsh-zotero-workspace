@@ -6,6 +6,7 @@
  * Usage: node test/client-wiring.mjs
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 let captured = null
 globalThis.window = {
@@ -33,6 +34,37 @@ check('loader captured one factory', () => {
   assert.ok(captured)
   assert.equal(captured.id, 'dsh-zotero-workspace')
   assert.equal(typeof captured.factory, 'function')
+})
+
+// The browser half needs `slots` at runtime; DSH 0.3 loads client packages from
+// the boot graph built out of dsh.client.inject, so the package row must be
+// named there instead of relying on another plugin to load it.
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+check('manifest pins a semver version', () => {
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/u)
+})
+
+check('manifest requires the 0.3 baseline', () => {
+  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.1 <0.4.0')
+})
+
+check('manifest declares every client package the bundle needs', () => {
+  const inject = manifest.dsh.client.inject
+  for (const row of [
+    '@deepseek-ai/dsh-client-locale',
+    '@deepseek-ai/dsh-client-ui-slots',
+    '@deepseek-ai/dsh-client-ui-sidebar-right',
+    '@deepseek-ai/dsh-client-ui-conversation',
+  ]) {
+    assert.ok(inject.includes(row), 'missing dsh.client.inject row: ' + row)
+  }
+  assert.equal(manifest.dsh.client.platform, 'web')
+})
+
+check('manifest exports the client bundle entry', () => {
+  assert.equal(manifest.exports['./client'], './client.js')
+  assert.equal(manifest.exports['.'], './index.js')
 })
 
 const fakeReact = {
