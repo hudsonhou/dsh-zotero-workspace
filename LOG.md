@@ -24,6 +24,9 @@
 ### 验证
 `node --check` × 4、`node test/client-wiring.mjs`、`node test/client-render.mjs`、`npm pack --dry-run` 全过；`sync-publish` 15 文件哈希一致。
 
+### 发布
+tag `v0.1.1` → Release 已建（`release` workflow 49202648535 success）；本机 profile 依赖改为 codeload `v0.1.1` 并 `pnpm install`，`node_modules/dsh-zotero-workspace` 已是 0.1.1（`inject` 含 ui-slots、`engines.dsh` 已收紧），重启 DSH 后 Host 半生效。
+
 ## 2026-11-06 — v0.1.0 发布准备
 
 ### 目标
